@@ -42,9 +42,7 @@ This project uses Ultralytics' YOLOv8 classification head (`yolov8n-cls.pt`) ins
 
 ---
 
-## 📂 Project Structure
-
-```
+## 📁 Project Structure
 Brain-Tumor-Detection/
 │
 ├── app.py                         # Streamlit application
@@ -80,71 +78,102 @@ Brain-Tumor-Detection/
 - Matplotlib
 
 ---
-## ▶️ Running the Application
+---
 
-Start the Streamlit app using:
+## 🚀 Setup
+
+```bash
+git clone <your-repo-url>
+cd Brain-Tumor-Yolo
+
+python3 -m venv venv
+source venv/bin/activate      # On Windows: venv\Scripts\activate
+
+pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+---
+
+## 🗂️ Prepare the Dataset
+
+Expected input structure: `brain_tumor_dataset/` containing `yes/` and `no/` folders of MRI images.
+
+Split into train/val/test:
+
+```bash
+python src/split_dataset.py --input_dir brain_tumor_dataset --output_dir datasets/brain-tumor --train 0.7 --val 0.15
+```
+
+---
+
+## 🏋️ Train the Model
+
+```bash
+python src/train_yolov8.py --data datasets/brain-tumor --epochs 20 --imgsz 224 --batch 16 --model yolov8n-cls.pt
+```
+
+Best weights will be saved at:
+runs/classify/brain_tumor/weights/best.pt
+---
+
+## ▶️ Run the App
 
 ```bash
 streamlit run app.py
 ```
 
-The application will open in your browser at
-
-```
-http://localhost:8501
-```
+Upload a brain MRI image and the app will display:
+- **YES** (red) — tumor detected, with confidence % and a Grad-CAM heatmap overlay
+- **NO** (green) — no tumor detected, with confidence %
 
 ---
 
-## 📖 How It Works
+## 🧮 How Confidence Is Computed
 
-1. Upload a Brain MRI image.
-2. The image is resized to **224 × 224**.
-3. The trained YOLOv8 Classification model predicts:
-
-- **YES** → Brain Tumor Detected
-- **NO** → Brain Tumor Not Detected
-
-4. Prediction confidence is displayed.
-5. If the prediction is **YES**, a **Grad-CAM heatmap** highlights the important regions used by the model.
+- The model outputs class probabilities for `no` and `yes`.
+- The app shows a single result line:
+  - If `P(yes) ≥ P(no)` → **YES** is shown with `P(yes)`.
+  - Otherwise → **NO** is shown with `P(no)`.
+- Colors: **YES** in red (alert), **NO** in green (safe).
 
 ---
 
-## 🧠 Model
+## 🔍 Grad-CAM Explainability
 
-Architecture:
+For any image predicted as **YES**, the app computes Grad-CAM using the last `Conv2D` layer of the YOLOv8 backbone:
+1. Forward pass to capture activations at the last convolutional layer.
+2. Backward pass on the target class logit to capture gradients.
+3. Weights = global-average-pooled gradients; saliency = weighted sum of activations (ReLU-clipped).
+4. Saliency map is normalized, colorized with a `jet` colormap, resized to the original image, and blended (40% opacity) over the input image.
 
-- YOLOv8 Classification
-
-Input Size:
-
-- 224 × 224
-
-Output Classes:
-
-| Class | Meaning |
-|--------|---------|
-| YES | Brain Tumor Detected |
-| NO | Brain Tumor Not Detected |
+This gives a visual explanation of *where* the model "looked" to decide there's a tumor.
 
 ---
 
-## 📊 Sample Output
+## 📄 Files of Interest
 
-### Prediction
-
-```
-YES — Brain Tumor detected with 98.54% confidence
-```
-
-or
-
-```
-NO — Brain Tumor not detected with 99.12% confidence
-```
-
-### Grad-CAM
-
-When a tumor is detected, the application displays a Grad-CAM heatmap highlighting the regions that contributed most to the prediction.
+| File | Purpose |
+|---|---|
+| `src/split_dataset.py` | Splits raw dataset into the YOLOv8 classification layout |
+| `src/train_yolov8.py` | Trains the YOLOv8 classification model |
+| `app.py` | Streamlit inference UI, prediction logic, and Grad-CAM generation |
+| `runs/classify/brain_tumor/weights/best.pt` | Trained model weights used by the app |
 
 ---
+
+## 💡 Tips
+
+- If you re-run the split, delete `datasets/brain-tumor/` first to avoid mixing old files.
+- For higher accuracy, increase `--epochs` or try a larger backbone (`yolov8s-cls.pt`, `yolov8m-cls.pt`).
+- Keep the `yes`/`no` splits balanced for reliable evaluation.
+
+---
+
+## ⚠️ Disclaimer
+
+This project is for educational/research purposes only and is **not** a certified medical diagnostic tool. Always consult a qualified medical professional for actual diagnosis
+sample_input_no.jpg
+sample_input_yes.jpg
+output_screenshot_no.png
+output_screenshot_yes_gradcam.png
