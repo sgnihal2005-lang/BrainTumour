@@ -42,4 +42,109 @@ This project uses Ultralytics' YOLOv8 classification head (`yolov8n-cls.pt`) ins
 
 ---
 
-## 📁 Project Structure
+## 📂 Project Structure
+
+```
+Brain-Tumor-Detection/
+│
+├── app.py                         # Streamlit application
+├── requirements.txt               # Python dependencies
+├── README.md
+│
+├── runs/
+│   └── classify/
+│       └── brain_tumor/
+│           └── weights/
+│               └── best.pt        # Trained YOLOv8 model
+│
+├── dataset/
+│   ├── train/
+│   ├── val/
+│   └── test/
+│
+└── images/
+    ├── sample1.jpg
+    └── sample2.jpg
+```
+
+---
+
+## 🛠 Technologies Used
+
+- Python
+- PyTorch
+- Ultralytics YOLOv8
+- Streamlit
+- NumPy
+- Pillow (PIL)
+- Matplotlib
+
+---
+## ▶️ Running the Application
+
+Start the Streamlit app using:
+
+```bash
+streamlit run app.py
+```
+
+The application will open in your browser at
+
+```
+http://localhost:8501
+```
+
+---
+
+## 📖 How It Works
+
+1. Upload a Brain MRI image.
+2. The image is resized to **224 × 224**.
+3. The trained YOLOv8 Classification model predicts:
+
+- **YES** → Brain Tumor Detected
+- **NO** → Brain Tumor Not Detected
+
+4. Prediction confidence is displayed.
+5. If the prediction is **YES**, a **Grad-CAM heatmap** highlights the important regions used by the model.
+
+---
+
+## 🧠 Model
+
+Architecture:
+
+- YOLOv8 Classification
+
+Input Size:
+
+- 224 × 224
+
+Output Classes:
+
+| Class | Meaning |
+|--------|---------|
+| YES | Brain Tumor Detected |
+| NO | Brain Tumor Not Detected |
+
+---
+
+## 📊 Sample Output
+
+### Prediction
+
+```
+YES — Brain Tumor detected with 98.54% confidence
+```
+
+or
+
+```
+NO — Brain Tumor not detected with 99.12% confidence
+```
+
+### Grad-CAM
+
+When a tumor is detected, the application displays a Grad-CAM heatmap highlighting the regions that contributed most to the prediction.
+
+---
